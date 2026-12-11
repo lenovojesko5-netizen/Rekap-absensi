@@ -23,31 +23,31 @@
   <body class="login-page">
     <form class="login-card" id="form-login" method="post">
       <h1>REKAP <span>ABSENSI</span></h1>
-      <p>Masuk sebagai admin</p>
+      <p class="login-notice">Mode demo: akun admin belum diverifikasi; siswa dicari dari data lokal browser.</p>
 
-      <label
-        >Username
-        <input
-          type="text"
-          name="username"
-          id="username"
-          class="field"
-          autocomplete="username"
-          required
-        />
-      </label>
-      <label
-        >Password
-        <input
-          type="password"
-          name="password"
-          id="password"
-          class="field"
-          autocomplete="current-password"
-          required
-        />
+      <label for="jenis-login">Masuk sebagai
+        <select id="jenis-login" class="field" name="jenis_login">
+          <option value="admin">Admin</option>
+          <option value="siswa">Siswa</option>
+        </select>
       </label>
 
+      <div id="field-admin">
+        <label for="username">Username
+          <input type="text" name="username" id="username" class="field" autocomplete="username" required />
+        </label>
+        <label for="password">Password
+          <input type="password" name="password" id="password" class="field" autocomplete="current-password" required />
+        </label>
+      </div>
+
+      <div id="field-siswa" hidden>
+        <label for="nis-login">NIS
+          <input type="text" name="nis" id="nis-login" class="field" autocomplete="username" inputmode="numeric" />
+        </label>
+      </div>
+
+      <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
       <button type="submit" class="btn">Masuk</button>
     </form>
   </body>
