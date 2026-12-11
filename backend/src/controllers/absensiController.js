@@ -1,5 +1,4 @@
-let absensiList = [];
-let nextId = 1;
+const pool = require("../config/db");
 
 function getTodayDateString() {
   const now = new Date();
@@ -17,122 +16,202 @@ function getCurrentTimeString() {
   return `${hours}:${minutes}:${seconds}`;
 }
 
-exports.getAllAbsensi = (req, res) => {
-  const { tanggal, status } = req.query;
-  let hasil = [...absensiList];
-
-  if (tanggal) {
-    hasil = hasil.filter((item) => item.tanggal === tanggal);
+function formatRow(row) {
+  let tanggalFormatted = row.tanggal;
+  if (row.tanggal instanceof Date) {
+    const y = row.tanggal.getFullYear();
+    const m = String(row.tanggal.getMonth() + 1).padStart(2, "0");
+    const d = String(row.tanggal.getDate()).padStart(2, "0");
+    tanggalFormatted = `${y}-${m}-${d}`;
+  } else if (typeof row.tanggal === "string") {
+    tanggalFormatted = row.tanggal.slice(0, 10);
   }
-  if (status) {
-    hasil = hasil.filter(
-      (item) => item.status.toLowerCase() === status.toLowerCase()
+
+  return {
+    id: row.id,
+    nama: row.nama,
+    kelas: row.kelas,
+    tanggal: tanggalFormatted,
+    jam_masuk: row.jam_masuk,
+    status: row.status,
+    keterangan: row.keterangan,
+  };
+}
+
+// GET /api/absensi
+exports.getAllAbsensi = async (req, res) => {
+  try {
+    const { tanggal, status } = req.query;
+    let query = "SELECT id, nama, kelas, tanggal, jam_masuk, status, keterangan FROM absensi WHERE 1=1";
+    const params = [];
+
+    if (tanggal) {
+      query += " AND tanggal = ?";
+      params.push(tanggal);
+    }
+    if (status) {
+      query += " AND LOWER(status) = LOWER(?)";
+      params.push(status);
+    }
+
+    query += " ORDER BY id DESC";
+
+    const [rows] = await pool.execute(query, params);
+    const data = rows.map(formatRow);
+
+    res.status(200).json({
+      success: true,
+      total: data.length,
+      data,
+    });
+  } catch (err) {
+    console.error("Error getAllAbsensi:", err);
+    res.status(500).json({
+      success: false,
+      message: "Gagal mengambil data absensi dari database.",
+    });
+  }
+};
+
+// POST /api/absensi
+exports.createAbsensi = async (req, res) => {
+  try {
+    const { nama, kelas, status, keterangan } = req.body;
+
+    if (!nama || !nama.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Nama wajib diisi.",
+      });
+    }
+
+    const namaClean = nama.trim();
+    const kelasClean = kelas ? kelas.trim() : "-";
+    const ketClean = keterangan ? keterangan.trim() : "-";
+    const tanggalHariIni = getTodayDateString();
+    const jamSekarang = getCurrentTimeString();
+    const batasMasuk = process.env.JAM_BATAS_MASUK || "07:15:00";
+
+    const [existing] = await pool.execute(
+      "SELECT id FROM absensi WHERE LOWER(nama) = LOWER(?) AND tanggal = ? LIMIT 1",
+      [namaClean, tanggalHariIni]
     );
-  }
 
-  res.status(200).json({
-    success: true,
-    total: hasil.length,
-    data: hasil,
-  });
+    if (existing.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `${namaClean} sudah melakukan absensi pada tanggal ${tanggalHariIni}.`,
+      });
+    }
+
+    let statusFinal = status && status.trim() ? status.trim() : "Hadir";
+    if (statusFinal.toLowerCase() === "hadir" && jamSekarang > batasMasuk) {
+      statusFinal = "Terlambat";
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO absensi (nama, kelas, tanggal, jam_masuk, status, keterangan)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [namaClean, kelasClean, tanggalHariIni, jamSekarang, statusFinal, ketClean]
+    );
+
+    const [rows] = await pool.execute(
+      "SELECT id, nama, kelas, tanggal, jam_masuk, status, keterangan FROM absensi WHERE id = ?",
+      [result.insertId]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Absensi berhasil dicatat.",
+      data: formatRow(rows[0]),
+    });
+  } catch (err) {
+    console.error("Error createAbsensi:", err);
+    res.status(500).json({
+      success: false,
+      message: "Gagal menyimpan data absensi ke database.",
+    });
+  }
 };
 
-exports.createAbsensi = (req, res) => {
-  const { nama, kelas, status, keterangan } = req.body;
+// PUT /api/absensi/:id
+exports.updateAbsensi = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const [rowsExisting] = await pool.execute(
+      "SELECT id, nama, kelas, tanggal, jam_masuk, status, keterangan FROM absensi WHERE id = ?",
+      [id]
+    );
 
-  if (!nama || !nama.trim()) {
-    return res.status(400).json({
+    if (rowsExisting.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Data absensi tidak ditemukan.",
+      });
+    }
+
+    const lama = rowsExisting[0];
+    const { nama, kelas, status, keterangan } = req.body;
+
+    const namaBaru = nama !== undefined ? nama.trim() : lama.nama;
+    const kelasBaru = kelas !== undefined ? kelas.trim() : lama.kelas;
+    const statusBaru = status !== undefined ? status.trim() : lama.status;
+    const ketBaru = keterangan !== undefined ? keterangan.trim() : lama.keterangan;
+
+    await pool.execute(
+      `UPDATE absensi
+       SET nama = ?, kelas = ?, status = ?, keterangan = ?
+       WHERE id = ?`,
+      [namaBaru, kelasBaru, statusBaru, ketBaru, id]
+    );
+
+    const [rowsUpdated] = await pool.execute(
+      "SELECT id, nama, kelas, tanggal, jam_masuk, status, keterangan FROM absensi WHERE id = ?",
+      [id]
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Data absensi berhasil diperbarui.",
+      data: formatRow(rowsUpdated[0]),
+    });
+  } catch (err) {
+    console.error("Error updateAbsensi:", err);
+    res.status(500).json({
       success: false,
-      message: "Nama wajib diisi.",
+      message: "Gagal memperbarui data absensi.",
     });
   }
-
-  const tanggalHariIni = getTodayDateString();
-  const jamSekarang = getCurrentTimeString();
-  const batasMasuk = process.env.JAM_BATAS_MASUK || "07:15:00";
-
-  const sudahAbsen = absensiList.find(
-    (item) =>
-      item.nama.trim().toLowerCase() === nama.trim().toLowerCase() &&
-      item.tanggal === tanggalHariIni
-  );
-
-  if (sudahAbsen) {
-    return res.status(400).json({
-      success: false,
-      message: `${nama.trim()} sudah melakukan absensi pada tanggal ${tanggalHariIni}.`,
-    });
-  }
-
-  let statusFinal = status && status.trim() ? status.trim() : "Hadir";
-  if (statusFinal.toLowerCase() === "hadir" && jamSekarang > batasMasuk) {
-    statusFinal = "Terlambat";
-  }
-
-  const dataBaru = {
-    id: nextId++,
-    nama: nama.trim(),
-    kelas: kelas ? kelas.trim() : "-",
-    tanggal: tanggalHariIni,
-    jam_masuk: jamSekarang,
-    status: statusFinal,
-    keterangan: keterangan ? keterangan.trim() : "-",
-  };
-
-  absensiList.push(dataBaru);
-
-  res.status(201).json({
-    success: true,
-    message: "Absensi berhasil dicatat.",
-    data: dataBaru,
-  });
 };
 
-exports.updateAbsensi = (req, res) => {
-  const id = Number(req.params.id);
-  const index = absensiList.findIndex((item) => item.id === id);
+// DELETE /api/absensi/:id
+exports.deleteAbsensi = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const [rowsExisting] = await pool.execute(
+      "SELECT id, nama, kelas, tanggal, jam_masuk, status, keterangan FROM absensi WHERE id = ?",
+      [id]
+    );
 
-  if (index === -1) {
-    return res.status(404).json({
+    if (rowsExisting.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Data absensi tidak ditemukan.",
+      });
+    }
+
+    await pool.execute("DELETE FROM absensi WHERE id = ?", [id]);
+
+    res.status(200).json({
+      success: true,
+      message: "Data absensi berhasil dihapus.",
+      data: formatRow(rowsExisting[0]),
+    });
+  } catch (err) {
+    console.error("Error deleteAbsensi:", err);
+    res.status(500).json({
       success: false,
-      message: "Data absensi tidak ditemukan.",
+      message: "Gagal menghapus data absensi.",
     });
   }
-
-  const { nama, kelas, status, keterangan } = req.body;
-
-  absensiList[index] = {
-    ...absensiList[index],
-    nama: nama !== undefined ? nama.trim() : absensiList[index].nama,
-    kelas: kelas !== undefined ? kelas.trim() : absensiList[index].kelas,
-    status: status !== undefined ? status.trim() : absensiList[index].status,
-    keterangan:
-      keterangan !== undefined ? keterangan.trim() : absensiList[index].keterangan,
-  };
-
-  res.status(200).json({
-    success: true,
-    message: "Data absensi berhasil diperbarui.",
-    data: absensiList[index],
-  });
-};
-
-exports.deleteAbsensi = (req, res) => {
-  const id = Number(req.params.id);
-  const index = absensiList.findIndex((item) => item.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({
-      success: false,
-      message: "Data absensi tidak ditemukan.",
-    });
-  }
-
-  const terhapus = absensiList.splice(index, 1)[0];
-
-  res.status(200).json({
-    success: true,
-    message: "Data absensi berhasil dihapus.",
-    data: terhapus,
-  });
 };
