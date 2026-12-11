@@ -1,0 +1,660 @@
+:root {
+  --su: #1e293b;
+  --ma: #2563eb;
+  --tm: #cbd5e1;
+  --bg: #f8fafc;
+  --cn: #ffffff;
+}
+
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* LAYOUT */
+body {
+  display: flex;
+  background-color: var(--bg);
+  font-family: "Poppins", sans-serif;
+}
+
+#menu-toggle {
+  display: none;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* SIDEBAR */
+.sidebar {
+  background-color: var(--su);
+  height: 100vh;
+  width: 230px;
+  flex-shrink: 0;
+  padding: 15px 10px;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* Desktop: klik ikon menu untuk sembunyikan sidebar */
+#menu-toggle:checked ~ .sidebar {
+  display: none;
+}
+
+/* LOGO */
+.logo h2 {
+  color: var(--cn);
+  padding: 12px 6px;
+  font-size: 20px;
+}
+
+.logo h2 span {
+  color: aqua;
+}
+
+/* MENU SIDEBAR */
+.a-sidebar {
+  padding: 12px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.a-sidebar li a,
+.sidebar-footer a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--tm);
+  text-decoration: none;
+  padding: 12px 15px;
+  border-radius: 8px;
+  transition: 0.2s;
+}
+
+/* HOVER & MENU AKTIF */
+.a-sidebar li a:hover,
+.sidebar-footer a:hover {
+  background-color: var(--ma);
+  color: var(--cn);
+}
+
+/* NAVBAR */
+.navbar {
+  height: 75px;
+  width: 100%;
+  background-color: var(--cn);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 0 30px;
+  border-bottom: 1px solid var(--tm);
+}
+
+/* NAVBAR LEFT */
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.nav-left h2 {
+  font-size: 20px;
+  color: var(--su);
+}
+
+.menu-button {
+  display: flex;
+  cursor: pointer;
+}
+
+/* NAVBAR RIGHT */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+/* SEARCH */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--bg);
+  padding: 10px 15px;
+  border-radius: 25px;
+  border: 1px solid transparent;
+}
+
+.search-box:focus-within {
+  border-color: var(--ma);
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  color: var(--su);
+}
+
+/* ICON */
+.navbar .material-symbols-outlined {
+  color: var(--su);
+}
+
+.notification {
+  cursor: pointer;
+}
+
+/* PROFILE */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--su);
+  cursor: pointer;
+}
+
+/* CONTENT */
+.content {
+  padding: 30px;
+  background-color: var(--bg);
+  min-height: calc(100vh - 75px);
+}
+
+.content-header {
+  margin-bottom: 25px;
+}
+
+.content-header h2 {
+  color: var(--su);
+  font-size: 24px;
+}
+
+.content-header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* SUMMARY */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.card {
+  background-color: var(--cn);
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.card h3 {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.card h2 {
+  color: var(--ma);
+  font-size: 28px;
+  margin-top: 10px;
+}
+
+/* GANTI HALAMAN (tanpa JavaScript) */
+.page,
+.page-title span {
+  display: none;
+}
+
+.page {
+  scroll-margin-top: 200px;
+}
+
+.page:target,
+.content:not(:has(.page:target)) #dashboard {
+  display: block;
+}
+
+body:has(#dashboard:target) .t-dashboard,
+body:not(:has(.page:target)) .t-dashboard,
+body:has(#siswa:target) .t-siswa,
+body:has(#absensi:target) .t-absensi,
+body:has(#rekap:target) .t-rekap {
+  display: inline;
+}
+
+body:has(#dashboard:target) .a-sidebar a[href="#dashboard"],
+body:not(:has(.page:target)) .a-sidebar a[href="#dashboard"],
+body:has(#siswa:target) .a-sidebar a[href="#siswa"],
+body:has(#absensi:target) .a-sidebar a[href="#absensi"],
+body:has(#rekap:target) .a-sidebar a[href="#rekap"] {
+  background-color: var(--ma);
+  color: var(--cn);
+}
+
+/* PANEL & TABEL */
+.panel {
+  background-color: var(--cn);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 25px;
+  color: var(--su);
+}
+
+.panel.space {
+  margin-top: 25px;
+}
+
+.panel h3 {
+  font-size: 16px;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 15px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+/* FORM & TOMBOL */
+.field,
+.btn,
+.btn-small {
+  font-family: inherit;
+  border-radius: 8px;
+}
+
+.field {
+  padding: 8px 12px;
+  border: 1px solid var(--tm);
+  color: var(--su);
+  background-color: var(--cn);
+}
+
+.btn,
+.btn-small {
+  border: none;
+  cursor: pointer;
+  background-color: var(--ma);
+  color: var(--cn);
+}
+
+.btn {
+  padding: 10px 18px;
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-small.danger {
+  background-color: #dc2626;
+}
+
+/* ===== TAMPILAN PROFESIONAL ===== */
+.sidebar {
+  background: linear-gradient(180deg, #0f172a, var(--su));
+}
+
+.logo {
+  border-bottom: 1px solid #334155;
+}
+
+.a-sidebar {
+  padding-top: 18px;
+}
+
+.a-sidebar li a,
+.sidebar-footer a {
+  font-size: 14px;
+}
+
+.sidebar-footer {
+  border-top: 1px solid #334155;
+  padding-top: 12px;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom-color: #e2e8f0;
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 20px;
+}
+
+.card h2 {
+  color: var(--su);
+  margin-top: 2px;
+}
+
+.card p {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.card-icon {
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.blue { background-color: #dbeafe; color: #1d4ed8; }
+.green { background-color: #dcfce7; color: #166534; }
+.red { background-color: #fee2e2; color: #b91c1c; }
+.amber { background-color: #fef3c7; color: #b45309; }
+
+.card,
+.panel {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+th {
+  background-color: var(--bg);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+tbody tr:hover {
+  background-color: var(--bg);
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+}
+
+/* PILIHAN STATUS */
+.choices {
+  display: flex;
+  gap: 6px;
+}
+
+.choices input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choices span {
+  display: block;
+  padding: 6px 12px;
+  border: 1px solid var(--tm);
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.choices .hadir input:checked + span { background-color: #166534; border-color: #166534; color: var(--cn); }
+.choices .izin input:checked + span { background-color: #b45309; border-color: #b45309; color: var(--cn); }
+.choices .sakit input:checked + span { background-color: #1d4ed8; border-color: #1d4ed8; color: var(--cn); }
+
+.choices input:focus-visible + span {
+  outline: 2px solid var(--ma);
+  outline-offset: 2px;
+}
+
+.choices label {
+  position: relative;
+}
+
+/* BAR PERSENTASE */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bar {
+  width: 100px;
+  height: 8px;
+  border-radius: 8px;
+  background-color: #e2e8f0;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background-color: #16a34a;
+}
+
+/* TOMBOL */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.btn.secondary {
+  background-color: var(--cn);
+  color: var(--su);
+  border: 1px solid var(--tm);
+}
+
+.btn:hover,
+.btn-small:hover {
+  filter: brightness(0.93);
+}
+
+.toolbar,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* TANGGAL */
+.today {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--su);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.today .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* TABLET */
+@media (max-width: 1000px) {
+  .summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .search-box {
+    display: none;
+  }
+}
+
+/* HP */
+@media (max-width: 600px) {
+  /* Sidebar tersembunyi, muncul saat ikon menu diklik */
+  .sidebar {
+    display: none;
+    position: fixed;
+    top: 75px;
+    left: 0;
+    height: calc(100vh - 75px);
+    z-index: 10;
+  }
+
+  #menu-toggle:checked ~ .sidebar {
+    display: flex;
+  }
+
+  .navbar {
+    padding: 0 15px;
+  }
+
+  .nav-left,
+  .nav-right {
+    gap: 12px;
+  }
+
+  .profile span:last-child {
+    display: none;
+  }
+
+  .content {
+    padding: 20px 15px;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .today {
+    font-size: 11px;
+  }
+
+  .today .material-symbols-outlined {
+    display: none;
+  }
+}
+
+/* FORM TAMBAH & EDIT SISWA */
+.modal {
+  margin: auto;
+  width: min(400px, 92vw);
+  padding: 25px;
+  border: none;
+  border-radius: 12px;
+  color: var(--su);
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.25);
+}
+
+.modal::backdrop {
+  background-color: rgba(15, 23, 42, 0.5);
+}
+
+.modal label,
+.login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 15px;
+  font-size: 13px;
+}
+
+/* LOGIN */
+.login-page {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: var(--su);
+}
+
+.login-card {
+  width: min(360px, 100%);
+  padding: 30px;
+  border-radius: 12px;
+  background-color: var(--cn);
+  color: var(--su);
+}
+
+.login-card h1 {
+  font-size: 22px;
+  text-align: center;
+}
+
+.login-card h1 span {
+  color: var(--ma);
+}
+
+.login-card p {
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.login-card .btn {
+  width: 100%;
+  margin-top: 20px;
+}

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REKAP | ABSENSI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <!-- TOGGLE SIDEBAR (tanpa JavaScript) -->
+    <input type="checkbox" id="menu-toggle" />
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>REKAP <span>ABSENSI</span></h2>
+      </div>
+
+      <nav>
+        <ul class="a-sidebar">
+          <li>
+            <a href="#dashboard">
+              <span class="material-symbols-outlined">dashboard</span>
+              Dashboard
+            </a>
+          </li>
+          <li>
+            <a href="#siswa">
+              <span class="material-symbols-outlined">group</span>
+              Data Siswa
+            </a>
+          </li>
+          <li>
+            <a href="#absensi">
+              <span class="material-symbols-outlined">fact_check</span>
+              Absensi
+            </a>
+          </li>
+          <li>
+            <a href="#rekap">
+              <span class="material-symbols-outlined">summarize</span>
+              Rekap
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="#">
+          <span class="material-symbols-outlined">settings</span>
+          Pengaturan
+        </a>
+        <a href="login.html">
+          <span class="material-symbols-outlined">logout</span>
+          Logout
+        </a>
+      </div>
+    </aside>
+    <!-- SIDEBAR END -->
+
+    <!-- LAYOUT KANAN -->
+    <div class="main-content">
+      <!-- NAVBAR -->
+      <header class="navbar">
+        <div class="nav-left">
+          <label for="menu-toggle" class="menu-button">
+            <span class="material-symbols-outlined">menu</span>
+          </label>
+          <h2 class="page-title">
+            <span class="t-dashboard">Dashboard</span>
+            <span class="t-siswa">Data Siswa</span>
+            <span class="t-absensi">Absensi</span>
+            <span class="t-rekap">Rekap</span>
+          </h2>
+        </div>
+
+        <div class="nav-right">
+          <div class="today">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <span id="tanggal-hari-ini">Jumat, 11 Des 2026</span>
+          </div>
+
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="search" id="cari-siswa" placeholder="Cari siswa..." />
+          </div>
+
+          <span class="material-symbols-outlined notification">
+            notifications
+          </span>
+
+          <div class="profile">
+            <span class="material-symbols-outlined">account_circle</span>
+            <span>Admin</span>
+          </div>
+        </div>
+      </header>
+      <!-- NAVBAR END -->
+
+      <!-- CONTENT -->
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page">
+          <div class="content-header">
+            <h2>Selamat Datang, Admin!</h2>
+            <p>Berikut ringkasan data absensi PKL, Jumat 11 Desember 2026.</p>
+          </div>
+
+          <div class="summary">
+            <div class="card">
+              <span class="material-symbols-outlined card-icon blue">group</span>
+              <div>
+                <h3>Total Siswa</h3>
+                <h2>2</h2>
+                <p>Peserta PKL aktif</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon green">check_circle</span>
+              <div>
+                <h3>Hadir</h3>
+                <h2>2</h2>
+                <p>100% hari ini</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon red">sick</span>
+              <div>
+                <h3>Sakit</h3>
+                <h2>0</h2>
+                <p>Sakit hari ini</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon amber">event_busy</span>
+              <div>
+                <h3>Izin</h3>
+                <h2>0</h2>
+                <p>Izin hari ini</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel space">
+            <h3>Absensi Hari Ini</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+        <th>Tanggal</th>
+                    <th>Jam Masuk</th>
+                    <th>Jam Pulang</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td><div class="student"><span class="avatar">S1</span>Siswa 1</div></td>
+        <td>11 Des 2026</td>
+                    <td>08.00</td>
+                    <td>-</td>
+                    <td><span class="badge">Hadir</span></td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td><div class="student"><span class="avatar">S2</span>Siswa 2</div></td>
+        <td>11 Des 2026</td>
+                    <td>08.05</td>
+                    <td>-</td>
+                    <td><span class="badge">Hadir</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATA SISWA -->
+        <section id="siswa" class="page">
+          <div class="content-header">
+            <h2>Data Siswa</h2>
+            <p>Daftar siswa yang sedang PKL.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Daftar Siswa</h3>
+              <button type="button" class="btn" popovertarget="tambah"><span class="material-symbols-outlined">person_add</span>Tambah Siswa</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>Nama</th>
+                    <th>Kelas</th>
+                    <th>Tempat PKL</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-siswa">
+                  <tr>
+                    <td>1</td>
+                    <td>0001</td>
+                    <td><div class="student"><span class="avatar">S1</span>Siswa 1</div></td>
+                    <td>XII</td>
+                    <td>Nama Perusahaan</td>
+                    <td><button type="button" class="btn-small btn-edit" popovertarget="edit">Edit</button> <button type="button" class="btn-small danger btn-hapus">Hapus</button></td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td>0002</td>
+                    <td><div class="student"><span class="avatar">S2</span>Siswa 2</div></td>
+                    <td>XII</td>
+                    <td>Nama Perusahaan</td>
+                    <td><button type="button" class="btn-small btn-edit" popovertarget="edit">Edit</button> <button type="button" class="btn-small danger btn-hapus">Hapus</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tambah" class="modal" popover>
+            <form id="form-tambah" method="post">
+              <h3>Tambah Siswa</h3>
+              <label>NIS
+                <input type="text" name="nis" id="tambah-nis" class="field" value="" required />
+              </label>
+              <label>Nama
+                <input type="text" name="nama" id="tambah-nama" class="field" value="" required />
+              </label>
+              <label>Kelas
+                <input type="text" name="kelas" id="tambah-kelas" class="field" value="" required />
+              </label>
+              <label>Tempat PKL
+                <input type="text" name="tempat_pkl" id="tambah-tempat_pkl" class="field" value="" required />
+              </label>
+              <div class="actions">
+                <button type="button" class="btn secondary" popovertarget="tambah" popovertargetaction="hide">Batal</button>
+                <button type="submit" class="btn">Simpan</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="edit" class="modal" popover>
+            <form id="form-edit" method="post">
+              <h3>Edit Siswa</h3>
+              <label>NIS
+                <input type="text" name="nis" id="edit-nis" class="field" value="" required />
+              </label>
+              <label>Nama
+                <input type="text" name="nama" id="edit-nama" class="field" value="" required />
+              </label>
+              <label>Kelas
+                <input type="text" name="kelas" id="edit-kelas" class="field" value="" required />
+              </label>
+              <label>Tempat PKL
+                <input type="text" name="tempat_pkl" id="edit-tempat_pkl" class="field" value="" required />
+              </label>
+              <div class="actions">
+                <button type="button" class="btn secondary" popovertarget="edit" popovertargetaction="hide">Batal</button>
+                <button type="submit" class="btn">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ABSENSI -->
+        <section id="absensi" class="page">
+          <div class="content-header">
+            <h2>Absensi</h2>
+            <p>Isi kehadiran siswa per tanggal.</p>
+          </div>
+
+          <form class="panel" id="form-absensi">
+            <div class="panel-header">
+              <h3>Input Absensi</h3>
+              <input type="date" name="tanggal" id="tanggal-absensi" class="field" value="2026-12-11" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Status</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td><div class="student"><span class="avatar">S1</span>Siswa 1</div></td>
+                    <td><div class="choices">
+                    <label class="hadir"><input type="radio" name="status_1" value="Hadir" checked /><span>Hadir</span></label>
+                    <label class="izin"><input type="radio" name="status_1" value="Izin" /><span>Izin</span></label>
+                    <label class="sakit"><input type="radio" name="status_1" value="Sakit" /><span>Sakit</span></label>
+                  </div></td>
+                    <td><input type="text" name="keterangan_1" class="field" placeholder="Opsional" /></td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td><div class="student"><span class="avatar">S2</span>Siswa 2</div></td>
+                    <td><div class="choices">
+                    <label class="hadir"><input type="radio" name="status_2" value="Hadir" checked /><span>Hadir</span></label>
+                    <label class="izin"><input type="radio" name="status_2" value="Izin" /><span>Izin</span></label>
+                    <label class="sakit"><input type="radio" name="status_2" value="Sakit" /><span>Sakit</span></label>
+                  </div></td>
+                    <td><input type="text" name="keterangan_2" class="field" placeholder="Opsional" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="actions">
+              <button type="reset" class="btn secondary">Reset</button>
+              <button type="button" class="btn"><span class="material-symbols-outlined">save</span>Simpan Absensi</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- REKAP -->
+        <section id="rekap" class="page">
+          <div class="content-header">
+            <h2>Rekap</h2>
+            <p>Rekap kehadiran per bulan.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Rekap Bulanan</h3>
+              <div class="toolbar">
+                <input type="month" name="bulan" id="bulan-rekap" class="field" value="2026-12" />
+                <button type="button" class="btn"><span class="material-symbols-outlined">download</span>Export</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Hadir</th>
+                    <th>Izin</th>
+                    <th>Sakit</th>
+                    <th>Kehadiran</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td><div class="student"><span class="avatar">S1</span>Siswa 1</div></td>
+                    <td>9</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td><div class="progress"><div class="bar"><i style="width: 100%"></i></div>100%</div></td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td><div class="student"><span class="avatar">S2</span>Siswa 2</div></td>
+                    <td>8</td>
+                    <td>1</td>
+                    <td>0</td>
+                    <td><div class="progress"><div class="bar"><i style="width: 89%"></i></div>89%</div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+      <!-- CONTENT END -->
+    </div>
+    <!-- LAYOUT KANAN END -->
+  </body>
+</html>
