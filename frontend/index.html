@@ -28,6 +28,7 @@
     <aside class="sidebar">
       <div class="logo">
         <h2>REKAP <span>ABSENSI</span></h2>
+        <p id="nama-instansi">Absensi PKL</p>
       </div>
 
       <nav>
@@ -310,7 +311,10 @@
               <h3>Rekap Bulanan</h3>
               <div class="toolbar">
                 <input type="month" name="bulan" id="bulan-rekap" class="field" aria-label="Pilih bulan rekap" />
+                <button type="button" class="btn secondary" id="import-absensi"><span class="material-symbols-outlined">upload_file</span>Import Google Sheets CSV</button>
+                <input type="file" id="file-import-absensi" accept=".csv,text/csv" hidden />
                 <button type="button" class="btn" id="export-rekap"><span class="material-symbols-outlined">download</span>Export CSV</button>
+                <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1xuRflBw1DJcwspkUzKp_-MVVbDB3ETkBL4_8MXs445I/edit#gid=576951172" target="_blank" rel="noopener">Buka Google Sheet</a>
               </div>
             </div>
             <div class="table-wrap">
@@ -331,11 +335,38 @@
                 </tbody>
               </table>
             </div>
-            <p class="hint">Persentase dihitung dari absensi yang tercatat untuk siswa tersebut, bukan dari kalender hari kerja.</p>
+            <p class="hint" id="import-hint">CSV Google Sheets dikenali dari header seperti Nama Trainee, Tanggal Absen, Status Kehadiran, Tujuan Bekerja, Kehadiran, dan Status Input. Kolom Column 1 dipakai untuk jam input; waktunya dikosongkan untuk Absen Susulan. Data lama tampil di Rekap, sedangkan Dashboard hanya menampilkan absensi hari ini.</p>
+            <p class="hint">Persentase dihitung dari absensi yang tercatat, bukan dari kalender hari kerja.</p>
           </div>
         </section>
       </main>
       <!-- CONTENT END -->
+
+      <div id="pengaturan-modal" class="modal settings-modal" popover>
+        <form id="form-pengaturan">
+          <h3>Pengaturan Aplikasi</h3>
+          <p class="hint">Pengaturan ini disimpan di browser yang sedang digunakan.</p>
+          <label for="tema-aplikasi">Tema tampilan
+            <select id="tema-aplikasi" name="theme" class="field">
+              <option value="light">Terang</option>
+              <option value="dark">Gelap</option>
+            </select>
+          </label>
+          <label for="nama-instansi-input">Nama sekolah/perusahaan
+            <input id="nama-instansi-input" name="institutionName" class="field" type="text" maxlength="60" required />
+          </label>
+          <label for="nama-admin-input">Nama profil admin
+            <input id="nama-admin-input" name="adminName" class="field" type="text" maxlength="40" required />
+          </label>
+          <label for="foto-admin-input">URL foto profil admin (opsional)
+            <input id="foto-admin-input" name="adminPhotoUrl" class="field" type="url" placeholder="https://..." />
+          </label>
+          <div class="actions">
+            <button type="button" class="btn secondary" id="batal-pengaturan">Batal</button>
+            <button type="submit" class="btn">Simpan Pengaturan</button>
+          </div>
+        </form>
+      </div>
     </div>
     <!-- LAYOUT KANAN END -->
     <div id="app-error" class="app-error" role="alert" hidden></div>

@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { parseGoogleSheetsCsv } = require("../utils/googleSheetsCsv");
 
 function getTodayDateString() {
   const now = new Date();
@@ -70,6 +71,84 @@ exports.getAllAbsensi = async (req, res) => {
       success: false,
       message: "Gagal mengambil data absensi dari database.",
     });
+  }
+};
+
+// POST /api/absensi/import
+exports.importAbsensi = async (req, res) => {
+  let connection;
+  try {
+    const { records, skippedInvalid } = parseGoogleSheetsCsv(req.body);
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    let inserted = 0;
+    let skippedDuplicate = 0;
+    const seen = new Set();
+
+    for (const record of records) {
+      const key = `${record.nama.toLowerCase()}|${record.tanggal}`;
+      if (seen.has(key)) {
+        skippedDuplicate += 1;
+        continue;
+      }
+      seen.add(key);
+
+      const [existing] = await connection.execute(
+        "SELECT id FROM absensi WHERE LOWER(nama) = LOWER(?) AND tanggal = ? LIMIT 1",
+        [record.nama, record.tanggal]
+      );
+      if (existing.length > 0) {
+        skippedDuplicate += 1;
+        continue;
+      }
+
+      await connection.execute(
+        `INSERT INTO absensi (nama, kelas, tanggal, jam_masuk, status, keterangan)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          record.nama,
+          record.kelas,
+          record.tanggal,
+          record.jam_masuk,
+          record.status,
+          record.keterangan,
+        ]
+      );
+      inserted += 1;
+    }
+
+    await connection.commit();
+    res.status(200).json({
+      success: true,
+      message: "Impor absensi selesai.",
+      received: records.length + skippedInvalid,
+      inserted,
+      skipped_duplicate: skippedDuplicate,
+      skipped_invalid: skippedInvalid,
+      latest_date: records.reduce(
+        (latest, record) => (record.tanggal > latest ? record.tanggal : latest),
+        "",
+      ),
+    });
+  } catch (err) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error("Error rollback importAbsensi:", rollbackError);
+      }
+    }
+    if (err.statusCode === 400) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    console.error("Error importAbsensi:", err);
+    res.status(500).json({
+      success: false,
+      message: "Gagal mengimpor data absensi ke database.",
+    });
+  } finally {
+    if (connection) connection.release();
   }
 };
 

@@ -1,7 +1,63 @@
 const API_URL = "http://localhost:5000/api/absensi";
+const IS_APPS_SCRIPT =
+  document.body.dataset.appMode === "google-apps-script" ||
+  (typeof google !== "undefined" && Boolean(google.script && google.script.run));
 const STUDENT_STORAGE_KEY = "rekap-absensi-siswa";
 const LOGIN_SESSION_KEY = "rekap-absensi-session";
+const SETTINGS_STORAGE_KEY = "rekap-absensi-pengaturan";
+const DEFAULT_SETTINGS = {
+  theme: "light",
+  institutionName: "Absensi PKL",
+  adminName: "Admin",
+  adminPhotoUrl: "",
+};
 const $ = (selector) => document.querySelector(selector);
+
+function readAppSettings() {
+  const stored = localStorage.getItem(SETTINGS_STORAGE_KEY);
+  if (stored === null) return { ...DEFAULT_SETTINGS };
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stored);
+  } catch (error) {
+    throw new Error("Data pengaturan lokal tidak valid.");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Format pengaturan lokal tidak valid.");
+  }
+
+  const settings = { ...DEFAULT_SETTINGS, ...parsed };
+  if (
+    !["light", "dark"].includes(settings.theme) ||
+    typeof settings.institutionName !== "string" ||
+    typeof settings.adminName !== "string" ||
+    typeof settings.adminPhotoUrl !== "string"
+  ) {
+    throw new Error("Isi pengaturan lokal tidak valid.");
+  }
+  if (settings.adminPhotoUrl) {
+    try {
+      const photoUrl = new URL(settings.adminPhotoUrl);
+      if (!["http:", "https:"].includes(photoUrl.protocol)) {
+        throw new Error();
+      }
+    } catch (error) {
+      throw new Error("URL foto admin di pengaturan tidak valid.");
+    }
+  }
+  return settings;
+}
+
+let appSettings = { ...DEFAULT_SETTINGS };
+let settingsLoadError = null;
+try {
+  appSettings = readAppSettings();
+  document.body.classList.toggle("dark-theme", appSettings.theme === "dark");
+} catch (error) {
+  settingsLoadError = error;
+  console.error("Gagal memuat pengaturan aplikasi:", error);
+}
 
 const loginForm = $("#form-login");
 if (loginForm) {
@@ -27,6 +83,9 @@ if (loginForm) {
 
   loginType.addEventListener("change", updateLoginFields);
   updateLoginFields();
+  if (settingsLoadError) {
+    loginMessage.textContent = settingsLoadError.message;
+  }
 
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -67,15 +126,19 @@ if (loginForm) {
 
 let appSession = null;
 if ($("#tabel-siswa")) {
-  try {
-    const storedSession = sessionStorage.getItem(LOGIN_SESSION_KEY);
-    appSession = storedSession ? JSON.parse(storedSession) : null;
-  } catch (error) {
-    sessionStorage.removeItem(LOGIN_SESSION_KEY);
-  }
+  if (IS_APPS_SCRIPT) {
+    appSession = { role: "admin" };
+  } else {
+    try {
+      const storedSession = sessionStorage.getItem(LOGIN_SESSION_KEY);
+      appSession = storedSession ? JSON.parse(storedSession) : null;
+    } catch (error) {
+      sessionStorage.removeItem(LOGIN_SESSION_KEY);
+    }
 
-  if (!appSession || !["admin", "siswa"].includes(appSession.role)) {
-    window.location.replace("login.html");
+    if (!appSession || !["admin", "siswa"].includes(appSession.role)) {
+      window.location.replace("login.html");
+    }
   }
 }
 
@@ -198,14 +261,16 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
   function renderProfile(student) {
     const photo = $("#foto-profil");
     const fallback = $("#profil-fallback");
-    $("#nama-profil").textContent = student ? student.nama : "Admin";
-    fallback.textContent = student ? studentInitials(student.nama) : "A";
+    const name = student ? student.nama : appSettings.adminName;
+    const photoUrl = student ? student.foto_url : appSettings.adminPhotoUrl;
+    $("#nama-profil").textContent = name;
+    fallback.textContent = studentInitials(name);
     fallback.hidden = false;
     photo.hidden = true;
     photo.removeAttribute("src");
 
-    if (!student || !student.foto_url) return;
-    photo.alt = `Foto profil ${student.nama}`;
+    if (!photoUrl) return;
+    photo.alt = `Foto profil ${name}`;
     photo.onload = () => {
       photo.hidden = false;
       fallback.hidden = true;
@@ -214,7 +279,21 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
       photo.hidden = true;
       fallback.hidden = false;
     };
-    photo.src = student.foto_url;
+    photo.src = photoUrl;
+  }
+
+  function applySettingsToPage() {
+    document.body.classList.toggle("dark-theme", appSettings.theme === "dark");
+    $("#nama-instansi").textContent = appSettings.institutionName;
+    document.title = `REKAP | ${appSettings.institutionName}`;
+    renderProfile(activeStudent);
+  }
+
+  function populateSettingsForm() {
+    $("#tema-aplikasi").value = appSettings.theme;
+    $("#nama-instansi-input").value = appSettings.institutionName;
+    $("#nama-admin-input").value = appSettings.adminName;
+    $("#foto-admin-input").value = appSettings.adminPhotoUrl;
   }
 
   function renderStudents() {
@@ -302,11 +381,47 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
   }
 
   async function requestJson(url, options) {
+    const requestOptions = options || {};
+    if (IS_APPS_SCRIPT) {
+      const apiMarker = "/api/absensi";
+      const markerIndex = url.indexOf(apiMarker);
+      if (markerIndex < 0) {
+        throw new Error("Alamat API absensi tidak dikenali.");
+      }
+
+      const requestUrl = new URL(url, window.location.href);
+      const pathMarkerIndex = requestUrl.pathname.indexOf(apiMarker);
+      if (pathMarkerIndex < 0) {
+        throw new Error("Alamat API absensi tidak dikenali.");
+      }
+      const route =
+        requestUrl.pathname.slice(pathMarkerIndex + apiMarker.length) || "/";
+      const query = Object.fromEntries(requestUrl.searchParams.entries());
+      const result = await new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((error) =>
+            reject(new Error(error.message || "Permintaan ke Google Sheet gagal.")),
+          )
+          .handleAbsensiRequest(
+            route,
+            String(requestOptions.method || "GET").toUpperCase(),
+            query,
+            requestOptions.body === undefined ? null : requestOptions.body,
+          );
+      });
+
+      if (result.success === false) {
+        throw new Error(result.message || "Permintaan ke Google Sheet gagal.");
+      }
+      return result;
+    }
+
     let response;
     try {
-      response = await fetch(url, options);
+      response = await fetch(url, requestOptions);
     } catch (error) {
-      throw new Error("Tidak bisa terhubung ke backend di localhost:5000.");
+      throw new Error("Tidak bisa terhubung ke backend. Pastikan server API berjalan.");
     }
 
     let result;
@@ -396,8 +511,8 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
     }
   }
 
-  function normalizedStudentKey(name, className) {
-    return `${String(name).trim().toLowerCase()}|${String(className || "").trim().toLowerCase()}`;
+  function normalizedStudentKey(name) {
+    return String(name).trim().toLowerCase();
   }
 
   function renderReport(records) {
@@ -413,14 +528,14 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
     );
     const grouped = new Map();
     for (const student of students) {
-      grouped.set(normalizedStudentKey(student.nama, student.kelas), {
+      grouped.set(normalizedStudentKey(student.nama), {
         student,
         records: [],
       });
     }
 
     for (const record of monthlyRecords) {
-      const key = normalizedStudentKey(record.nama, record.kelas);
+      const key = normalizedStudentKey(record.nama);
       if (!grouped.has(key)) {
         grouped.set(key, {
           student: {
@@ -491,6 +606,26 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
     addEmptyRow(reportTable, 7, "Memuat rekap...");
     try {
       const result = await requestJson(API_URL);
+      if (IS_APPS_SCRIPT && students.length === 0 && result.data.length > 0) {
+        const roster = new Map();
+        for (const record of result.data) {
+          const key = normalizedStudentKey(record.nama);
+          if (!roster.has(key)) {
+            roster.set(key, {
+              id: createStudentId(),
+              nis: "-",
+              nama: record.nama,
+              kelas: record.kelas || "-",
+              tempat_pkl: "-",
+              foto_url: "",
+            });
+          }
+        }
+        students = [...roster.values()];
+        renderStudents();
+        renderAttendanceInput();
+        refreshStudentCount();
+      }
       renderReport(result.data);
       applyTableSearch();
     } catch (error) {
@@ -716,6 +851,62 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
   monthInput.addEventListener("change", loadReport);
   searchInput.addEventListener("input", applyTableSearch);
 
+  $("#import-absensi").addEventListener("click", () => {
+    $("#file-import-absensi").click();
+  });
+  if (IS_APPS_SCRIPT) {
+    $("#import-absensi").hidden = true;
+    $("#file-import-absensi").hidden = true;
+    $("#import-hint").hidden = true;
+    $("#logout").hidden = true;
+  }
+
+  $("#file-import-absensi").addEventListener("change", async (event) => {
+    const fileInput = event.currentTarget;
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const importButton = $("#import-absensi");
+    try {
+      if (!file.name.toLowerCase().endsWith(".csv")) {
+        throw new Error("Pilih file dengan ekstensi .csv.");
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        throw new Error("Ukuran file CSV maksimal 3 MB.");
+      }
+      if (
+        !window.confirm(
+          "Impor riwayat absensi dari CSV ini? Data duplikat berdasarkan nama dan tanggal akan dilewati.",
+        )
+      ) {
+        return;
+      }
+
+      importButton.disabled = true;
+      const csv = await file.text();
+      const result = await requestJson(`${API_URL}/import`, {
+        method: "POST",
+        headers: { "Content-Type": "text/csv" },
+        body: csv,
+      });
+
+      if (result.latest_date) {
+        monthInput.value = result.latest_date.slice(0, 7);
+      }
+      await loadDashboard();
+      await loadReport();
+      showToast(
+        `Impor selesai: ${result.inserted} masuk, ${result.skipped_duplicate} duplikat dilewati, ${result.skipped_invalid} baris tidak valid dilewati.`,
+        "success",
+      );
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      importButton.disabled = false;
+      fileInput.value = "";
+    }
+  });
+
   $("#export-rekap").addEventListener("click", () => {
     if (currentReportRows.length === 0) {
       showToast("Tidak ada data rekap untuk diekspor.", "error");
@@ -755,7 +946,57 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
   });
 
   $("#pengaturan").addEventListener("click", () => {
-    showToast("Data siswa disimpan lokal di browser ini, tidak tersinkron ke perangkat lain.");
+    populateSettingsForm();
+    $("#pengaturan-modal").showPopover();
+  });
+
+  $("#batal-pengaturan").addEventListener("click", () => {
+    $("#pengaturan-modal").hidePopover();
+  });
+
+  $("#form-pengaturan").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const candidate = {
+      theme: String(values.theme),
+      institutionName: String(values.institutionName || "").trim(),
+      adminName: String(values.adminName || "").trim(),
+      adminPhotoUrl: String(values.adminPhotoUrl || "").trim(),
+    };
+
+    if (!candidate.institutionName || !candidate.adminName) {
+      showToast("Nama sekolah/perusahaan dan nama admin wajib diisi.", "error");
+      return;
+    }
+    if (!["light", "dark"].includes(candidate.theme)) {
+      showToast("Tema yang dipilih tidak valid.", "error");
+      return;
+    }
+    if (candidate.adminPhotoUrl) {
+      try {
+        const photoUrl = new URL(candidate.adminPhotoUrl);
+        if (!["http:", "https:"].includes(photoUrl.protocol)) {
+          throw new Error();
+        }
+      } catch (error) {
+        showToast("URL foto admin harus menggunakan HTTP atau HTTPS.", "error");
+        return;
+      }
+    }
+
+    const previousSettings = appSettings;
+    appSettings = candidate;
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+    } catch (error) {
+      appSettings = previousSettings;
+      showToast("Pengaturan gagal disimpan di browser ini.", "error");
+      return;
+    }
+    settingsLoadError = null;
+    applySettingsToPage();
+    $("#pengaturan-modal").hidePopover();
+    showToast("Pengaturan berhasil disimpan.", "success");
   });
 
   document.querySelectorAll(".a-sidebar a[href^='#']").forEach((link) => {
@@ -782,18 +1023,21 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
       $("#dashboard .content-header p").textContent =
         "Berikut ringkasan data absensi PKL.";
     }
-    renderProfile(activeStudent);
+    applySettingsToPage();
     renderStudents();
     renderAttendanceInput();
     monthInput.value = localDateValue().slice(0, 7);
     searchInput.value = "";
+    if (settingsLoadError) showToast(settingsLoadError.message, "error");
     loadDashboard();
     loadReport();
   } catch (error) {
     showAppError(`Data lokal tidak dapat dibaca: ${error.message}`);
     if (isStudent) {
       sessionStorage.removeItem(LOGIN_SESSION_KEY);
-      window.setTimeout(() => window.location.replace("login.html"), 1200);
+      if (!IS_APPS_SCRIPT) {
+        window.setTimeout(() => window.location.replace("login.html"), 1200);
+      }
     }
     attendanceButton.disabled = true;
     $("#form-tambah button[type='submit']").disabled = true;

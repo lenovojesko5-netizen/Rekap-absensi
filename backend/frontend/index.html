@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REKAP | ABSENSI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+
+  <body>
+    <!-- TOGGLE SIDEBAR (tanpa JavaScript) -->
+    <input type="checkbox" id="menu-toggle" />
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="logo">
+        <h2>REKAP <span>ABSENSI</span></h2>
+      </div>
+
+      <nav>
+        <ul class="a-sidebar">
+          <li>
+            <a href="#dashboard">
+              <span class="material-symbols-outlined">dashboard</span>
+              Dashboard
+            </a>
+          </li>
+          <li>
+            <a href="#siswa">
+              <span class="material-symbols-outlined">group</span>
+              Data Siswa
+            </a>
+          </li>
+          <li>
+            <a href="#absensi">
+              <span class="material-symbols-outlined">fact_check</span>
+              Absensi
+            </a>
+          </li>
+          <li>
+            <a href="#rekap">
+              <span class="material-symbols-outlined">summarize</span>
+              Rekap
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-link" id="pengaturan">
+          <span class="material-symbols-outlined">settings</span>
+          Pengaturan
+        </button>
+        <a href="login.html" id="logout">
+          <span class="material-symbols-outlined">logout</span>
+          Logout
+        </a>
+      </div>
+    </aside>
+    <!-- SIDEBAR END -->
+
+    <!-- LAYOUT KANAN -->
+    <div class="main-content">
+      <!-- NAVBAR -->
+      <header class="navbar">
+        <div class="nav-left">
+          <label for="menu-toggle" class="menu-button" aria-label="Buka atau tutup menu">
+            <span class="material-symbols-outlined">menu</span>
+          </label>
+          <h2 class="page-title">
+            <span class="t-dashboard">Dashboard</span>
+            <span class="t-siswa">Data Siswa</span>
+            <span class="t-absensi">Absensi</span>
+            <span class="t-rekap">Rekap</span>
+          </h2>
+        </div>
+
+        <div class="nav-right">
+          <div class="today">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <span id="tanggal-hari-ini">Memuat tanggal...</span>
+          </div>
+
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="search" id="cari-siswa" placeholder="Cari di tabel..." aria-label="Cari di tabel yang sedang ditampilkan" />
+          </div>
+
+          <button type="button" class="icon-button notification" id="notifikasi" aria-label="Notifikasi">
+            <span class="material-symbols-outlined">notifications</span>
+          </button>
+
+          <div class="profile">
+            <img id="foto-profil" class="profile-photo" alt="" hidden />
+            <span id="profil-fallback" class="profile-fallback" aria-hidden="true">A</span>
+            <span id="nama-profil">Admin</span>
+          </div>
+        </div>
+      </header>
+      <!-- NAVBAR END -->
+
+      <!-- CONTENT -->
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page">
+          <div class="content-header">
+            <h2>Selamat Datang, Admin!</h2>
+            <p>Berikut ringkasan data absensi PKL, <span id="tanggal-dashboard">hari ini</span>.</p>
+          </div>
+
+          <div class="summary">
+            <div class="card">
+              <span class="material-symbols-outlined card-icon blue">group</span>
+              <div>
+                <h3>Total Siswa</h3>
+                <h2 id="jumlah-siswa">0</h2>
+                <p>Disimpan di browser ini</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon green">check_circle</span>
+              <div>
+                <h3>Hadir</h3>
+                <h2 id="jumlah-hadir">-</h2>
+                <p>Termasuk terlambat</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon red">sick</span>
+              <div>
+                <h3>Sakit</h3>
+                <h2 id="jumlah-sakit">-</h2>
+                <p>Sakit hari ini</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="material-symbols-outlined card-icon amber">event_busy</span>
+              <div>
+                <h3>Izin</h3>
+                <h2 id="jumlah-izin">-</h2>
+                <p>Izin hari ini</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel space">
+            <h3>Absensi Hari Ini</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Tanggal</th>
+                    <th>Jam Masuk</th>
+                    <th>Jam Pulang</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-absensi-hari-ini" aria-live="polite">
+                  <tr><td colspan="6">Memuat data absensi...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATA SISWA -->
+        <section id="siswa" class="page">
+          <div class="content-header">
+            <h2>Data Siswa</h2>
+            <p>Data siswa disimpan di browser ini dan belum tersinkron ke database.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Daftar Siswa</h3>
+              <button type="button" class="btn" popovertarget="tambah"><span class="material-symbols-outlined">person_add</span>Tambah Siswa</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>Nama</th>
+                    <th>Kelas</th>
+                    <th>Tempat PKL</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-siswa" aria-live="polite">
+                  <tr><td colspan="6">Memuat data siswa...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tambah" class="modal" popover>
+            <form id="form-tambah">
+              <h3>Tambah Siswa</h3>
+              <label>NIS
+                <input type="text" name="nis" id="tambah-nis" class="field" value="" required />
+              </label>
+              <label>Nama
+                <input type="text" name="nama" id="tambah-nama" class="field" value="" required />
+              </label>
+              <label>Kelas
+                <input type="text" name="kelas" id="tambah-kelas" class="field" value="" required />
+              </label>
+              <label>Tempat PKL
+                <input type="text" name="tempat_pkl" id="tambah-tempat_pkl" class="field" value="" required />
+              </label>
+              <label>URL Foto Profil (opsional)
+                <input type="url" name="foto_url" id="tambah-foto_url" class="field" placeholder="https://..." />
+              </label>
+              <div class="actions">
+                <button type="button" class="btn secondary" popovertarget="tambah" popovertargetaction="hide">Batal</button>
+                <button type="submit" class="btn">Simpan</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="edit" class="modal" popover>
+            <form id="form-edit">
+              <h3>Edit Siswa</h3>
+              <label>NIS
+                <input type="text" name="nis" id="edit-nis" class="field" value="" required />
+              </label>
+              <label>Nama
+                <input type="text" name="nama" id="edit-nama" class="field" value="" required />
+              </label>
+              <label>Kelas
+                <input type="text" name="kelas" id="edit-kelas" class="field" value="" required />
+              </label>
+              <label>Tempat PKL
+                <input type="text" name="tempat_pkl" id="edit-tempat_pkl" class="field" value="" required />
+              </label>
+              <label>URL Foto Profil (opsional)
+                <input type="url" name="foto_url" id="edit-foto_url" class="field" placeholder="https://..." />
+              </label>
+              <div class="actions">
+                <button type="button" class="btn secondary" popovertarget="edit" popovertargetaction="hide">Batal</button>
+                <button type="submit" class="btn">Simpan</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ABSENSI -->
+        <section id="absensi" class="page">
+          <div class="content-header">
+            <h2>Absensi</h2>
+            <p>Absensi dicatat untuk tanggal hari ini.</p>
+          </div>
+
+          <form class="panel" id="form-absensi">
+            <div class="panel-header">
+              <h3>Input Absensi</h3>
+              <input type="date" name="tanggal" id="tanggal-absensi" class="field" disabled aria-label="Tanggal absensi" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Status</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-input-absensi">
+                  <tr><td colspan="4">Tambahkan data siswa terlebih dahulu.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="actions">
+              <button type="reset" class="btn secondary">Reset</button>
+              <button type="submit" class="btn" id="simpan-absensi"><span class="material-symbols-outlined">save</span>Simpan Absensi</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- REKAP -->
+        <section id="rekap" class="page">
+          <div class="content-header">
+            <h2>Rekap</h2>
+            <p>Rekap kehadiran per bulan.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Rekap Bulanan</h3>
+              <div class="toolbar">
+                <input type="month" name="bulan" id="bulan-rekap" class="field" aria-label="Pilih bulan rekap" />
+                <button type="button" class="btn" id="export-rekap"><span class="material-symbols-outlined">download</span>Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Hadir</th>
+                    <th>Terlambat</th>
+                    <th>Izin</th>
+                    <th>Sakit</th>
+                    <th>Kehadiran</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-rekap" aria-live="polite">
+                  <tr><td colspan="6">Memuat rekap...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">Persentase dihitung dari absensi yang tercatat untuk siswa tersebut, bukan dari kalender hari kerja.</p>
+          </div>
+        </section>
+      </main>
+      <!-- CONTENT END -->
+    </div>
+    <!-- LAYOUT KANAN END -->
+    <div id="app-error" class="app-error" role="alert" hidden></div>
+  </body>
+</html>
