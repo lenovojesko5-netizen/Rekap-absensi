@@ -37,10 +37,6 @@ function handleAbsensiRequest(route, method, query, body) {
     return createAttendance_(body);
   }
 
-  if (requestRoute === "/import" && requestMethod === "POST") {
-    return importAttendance_(body);
-  }
-
   throw new Error("Permintaan absensi tidak dikenali.");
 }
 
@@ -262,48 +258,6 @@ function createAttendance_(body) {
   }
 }
 
-function importAttendance_(csvText) {
-  if (typeof csvText !== "string" || !csvText.trim()) {
-    throw new Error("File CSV kosong.");
-  }
-  const imported = parseCsvRecords_(csvText);
-  const lock = LockService.getDocumentLock();
-  lock.waitLock(30000);
-  try {
-    const context = getSheetContext_();
-    const existingRecords = readAttendance_();
-    const seen = new Set(
-      existingRecords.map((record) => `${record.nama.toLowerCase()}|${record.tanggal}`),
-    );
-    const additions = [];
-    let skippedDuplicate = 0;
-    for (const record of imported.records) {
-      const key = `${record.nama.toLowerCase()}|${record.tanggal}`;
-      if (seen.has(key)) {
-        skippedDuplicate += 1;
-        continue;
-      }
-      seen.add(key);
-      additions.push(record);
-    }
-    appendRecords_(context, additions);
-    return {
-      success: true,
-      message: "Impor absensi selesai.",
-      received: imported.records.length + imported.skippedInvalid,
-      inserted: additions.length,
-      skipped_duplicate: skippedDuplicate,
-      skipped_invalid: imported.skippedInvalid,
-      latest_date: imported.records.reduce(
-        (latest, record) => (record.tanggal > latest ? record.tanggal : latest),
-        "",
-      ),
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
 function appendRecords_(context, records) {
   if (records.length === 0) return;
   const columns = context.columns;
@@ -346,111 +300,4 @@ function appendRecords_(context, records) {
 function safeCellValue_(value) {
   const text = String(value);
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
-}
-
-function parseCsvRecords_(csvText) {
-  const rows = parseCsv_(csvText);
-  if (rows.length < 2) {
-    throw new Error("CSV harus berisi header dan minimal satu baris data.");
-  }
-  const headers = rows[0].map((value) => String(value).trim());
-  const columns = mapColumns_(headers);
-  const missing = ["nama", "tanggal", "status"].filter(
-    (field) => columns[field] < 0,
-  );
-  if (missing.length > 0) {
-    throw new Error(`Kolom wajib tidak ditemukan: ${missing.join(", ")}.`);
-  }
-
-  let skippedInvalid = 0;
-  const records = [];
-  for (let index = 1; index < rows.length; index += 1) {
-    const rowNumber = index + 1;
-    const row = rows[index];
-    const value = (column) =>
-      column < 0 ? "" : String(row[column] || "").trim();
-    const nama = value(columns.nama);
-    if (!nama) throw new Error(`Nama siswa kosong pada baris ${rowNumber}.`);
-    if (nama.length > 150) throw new Error(`Nama pada baris ${rowNumber} terlalu panjang.`);
-
-    const validity = value(columns.validity).toLowerCase();
-    if (validity && validity !== "valid") {
-      skippedInvalid += 1;
-      continue;
-    }
-
-    const statusInput = value(columns.statusInput).toLowerCase();
-    const sourceStatus = value(columns.status).toLowerCase();
-    let status;
-    if (sourceStatus === "hadir") status = "Hadir";
-    else if (sourceStatus === "terlambat") status = "Terlambat";
-    else if (sourceStatus === "izin") status = "Izin";
-    else if (sourceStatus === "sakit") status = "Sakit";
-    else throw new Error(`Status pada baris ${rowNumber} tidak dikenali.`);
-    if (status === "Hadir" && statusInput.includes("terlambat")) {
-      status = "Terlambat";
-    }
-
-    const isMakeup = statusInput.includes("susulan");
-    const timestamp = value(columns.jamMasuk) || value(columns.timestamp);
-    const jamMasuk = isMakeup ? null : parseSheetTime_(timestamp, rowNumber);
-    const keterangan = value(columns.tujuan) || "-";
-    records.push({
-      nama,
-      kelas: value(columns.kelas) || "-",
-      tanggal: parseSheetDate_(value(columns.tanggal), rowNumber),
-      jam_masuk: jamMasuk,
-      status,
-      keterangan: isMakeup
-        ? [keterangan === "-" ? "" : keterangan, "[Absen Susulan]"].filter(Boolean).join(" ")
-        : keterangan,
-    });
-  }
-
-  if (records.length === 0) throw new Error("Tidak ada baris valid untuk diimpor.");
-  if (records.length > 5000) throw new Error("Impor dibatasi maksimal 5.000 baris.");
-  return { records, skippedInvalid };
-}
-
-function parseCsv_(text) {
-  const source = String(text).replace(/^\uFEFF/, "");
-  const rows = [];
-  let row = [];
-  let field = "";
-  let quoted = false;
-
-  for (let index = 0; index < source.length; index += 1) {
-    const character = source[index];
-    if (quoted) {
-      if (character === '"' && source[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else if (character === '"') {
-        quoted = false;
-      } else {
-        field += character;
-      }
-    } else if (character === '"' && field.trim() === "") {
-      field = "";
-      quoted = true;
-    } else if (character === ",") {
-      row.push(field);
-      field = "";
-    } else if (character === "\r" || character === "\n") {
-      row.push(field);
-      if (row.some((value) => value.trim() !== "")) rows.push(row);
-      row = [];
-      field = "";
-      if (character === "\r" && source[index + 1] === "\n") index += 1;
-    } else {
-      field += character;
-    }
-  }
-
-  if (quoted) throw new Error("CSV berisi tanda kutip yang tidak berpasangan.");
-  if (field !== "" || row.length > 0) {
-    row.push(field);
-    if (row.some((value) => value.trim() !== "")) rows.push(row);
-  }
-  return rows;
 }

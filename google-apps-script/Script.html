@@ -852,95 +852,9 @@ if ($("#tabel-siswa") && appSession && ["admin", "siswa"].includes(appSession.ro
   monthInput.addEventListener("change", loadReport);
   searchInput.addEventListener("input", applyTableSearch);
 
-  $("#import-absensi").addEventListener("click", () => {
-    $("#file-import-absensi").click();
-  });
   if (IS_APPS_SCRIPT) {
-    $("#import-absensi").hidden = true;
-    $("#file-import-absensi").hidden = true;
-    $("#import-hint").hidden = true;
     $("#logout").hidden = true;
   }
-
-  $("#file-import-absensi").addEventListener("change", async (event) => {
-    const fileInput = event.currentTarget;
-    const file = fileInput.files[0];
-    if (!file) return;
-
-    const importButton = $("#import-absensi");
-    try {
-      if (!file.name.toLowerCase().endsWith(".csv")) {
-        throw new Error("Pilih file dengan ekstensi .csv.");
-      }
-      if (file.size > 3 * 1024 * 1024) {
-        throw new Error("Ukuran file CSV maksimal 3 MB.");
-      }
-      if (
-        !window.confirm(
-          "Impor riwayat absensi dari CSV ini? Data duplikat berdasarkan nama dan tanggal akan dilewati.",
-        )
-      ) {
-        return;
-      }
-
-      importButton.disabled = true;
-      const csv = await file.text();
-      const result = await requestJson(`${API_URL}/import`, {
-        method: "POST",
-        headers: { "Content-Type": "text/csv" },
-        body: csv,
-      });
-
-      if (result.latest_date) {
-        monthInput.value = result.latest_date.slice(0, 7);
-      }
-      await loadDashboard();
-      await loadReport();
-      showToast(
-        `Impor selesai: ${result.inserted} masuk, ${result.skipped_duplicate} duplikat dilewati, ${result.skipped_invalid} baris tidak valid dilewati.`,
-        "success",
-      );
-    } catch (error) {
-      showToast(error.message, "error");
-    } finally {
-      importButton.disabled = false;
-      fileInput.value = "";
-    }
-  });
-
-  $("#export-rekap").addEventListener("click", () => {
-    if (currentReportRows.length === 0) {
-      showToast("Tidak ada data rekap untuk diekspor.", "error");
-      return;
-    }
-
-    const columns = [
-      ["NIS", "nis"],
-      ["Nama", "nama"],
-      ["Kelas", "kelas"],
-      ["Hadir", "hadir"],
-      ["Terlambat", "terlambat"],
-      ["Izin", "izin"],
-      ["Sakit", "sakit"],
-      ["Total Tercatat", "total"],
-      ["Kehadiran (%)", "rate"],
-    ];
-    const csvValue = (value) => `"${String(value).replace(/"/g, '""')}"`;
-    const csv = [
-      columns.map(([label]) => csvValue(label)).join(","),
-      ...currentReportRows.map((row) =>
-        columns.map(([, key]) => csvValue(row[key])).join(","),
-      ),
-    ].join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `rekap-absensi-${monthInput.value}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("File rekap CSV berhasil dibuat.", "success");
-  });
 
   $("#notifikasi").addEventListener("click", () => {
     showToast("Belum ada notifikasi baru.");

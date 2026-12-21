@@ -10,6 +10,8 @@ Google Apps Script. Jangan membuat atau mengedit copy frontend di folder
 Aplikasi dapat dijalankan sebagai Google Apps Script yang membaca dan menulis
 langsung ke tab absensi. Google Sheet tetap privat; jangan mengaktifkan akses
 publik untuk data absensi siswa.
+Tidak ada impor atau ekspor CSV; semua absensi dicatat langsung ke aplikasi
+dan disimpan pada data sumber.
 
 1. Pastikan baris pertama tab absensi berisi header seperti `Nama Trainee`,
    `Tanggal Absen`, dan `Status Kehadiran`. Tab yang dipakai adalah tab dengan

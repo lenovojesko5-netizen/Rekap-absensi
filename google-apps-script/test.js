@@ -83,13 +83,4 @@ const formulaSafe = appsScript.handleAbsensiRequest("/", "POST", {}, {
 assert.equal(formulaSafe.success, true);
 assert.equal(grid[3][1], "'=HYPERLINK");
 
-const imported = appsScript.handleAbsensiRequest(
-  "/import",
-  "POST",
-  {},
-  'Column 1,Nama Trainee,Tanggal Absen,Status Kehadiran,Tujuan Bekerja,Kehadiran,Status Input\n"20/11/2026 07:11:00",Cici,20/11/2026,Izin,"Rumah, sakit",Valid,',
-);
-assert.equal(imported.inserted, 1);
-assert.equal(grid[4][4], "Rumah, sakit");
-
 console.log("Apps Script integration tests passed.");
