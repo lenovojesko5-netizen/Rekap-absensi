@@ -2,6 +2,11 @@
 
 ## Google Sheets otomatis (tanpa XAMPP)
 
+Frontend aplikasi hanya berada di folder `frontend/`. Folder tersebut adalah
+satu-satunya sumber untuk tampilan Node.js maupun saat menghasilkan file
+Google Apps Script. Jangan membuat atau mengedit copy frontend di folder
+`backend/`.
+
 Aplikasi dapat dijalankan sebagai Google Apps Script yang membaca dan menulis
 langsung ke tab absensi. Google Sheet tetap privat; jangan mengaktifkan akses
 publik untuk data absensi siswa.
